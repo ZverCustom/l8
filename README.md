@@ -3,7 +3,8 @@
 Восемь адресных 12 В лент, отдельное питание и защита каждого канала, CAN / K-line,
 IMU и три универсальных входа. Ветка `v3`, версия `0.3.4-dev`.
 [Плата v3](PCB/v3/README.md) · [предыдущая прошивка v2](https://github.com/ZverCustom/l8/tree/v2)
-· [архив описания v2](docs/archive/firmware-v2.md).
+· [архив описания v2](docs/archive/firmware-v2.md)
+· [мануалы: клиентский и по плате, v2 и v3](docs/manual/README.md).
 
 ## Конфигуратор
 
