@@ -7,6 +7,7 @@ Z up, board bottom face at Z = 0.
 Run:  enclosure/.venv/bin/python enclosure/enclosure.py
 Out:  enclosure/out/{base,lid}.stl, enclosure/out/enclosure.step, enclosure/out/*.svg
 """
+import math
 import os
 import sys
 
@@ -25,23 +26,35 @@ PCB_T = 1.6
 WALL = 2.4            # side wall
 FLOOR = 2.0
 CLEAR = 1.0           # board edge -> inner wall (right, top, bottom)
-LEFT_EXT = 8.0        # extra cavity on the left for the ESP32 antenna overhang
+LEFT_EXT = 6.0        # extra cavity on the left for the ESP32 antenna overhang
 STANDOFF_H = 5.0      # board bottom above the floor
 COMP_H = 12.0         # tallest part above board top (JST VH 11.5); mated plugs (VH 17, XH 10) go through the lid notches
 LID_T = 2.0
 LIP_H = 3.0           # lid lip going down inside the walls
-LIP_T = 1.2
-FIT = 0.25            # lip -> wall gap per side
+LIP_T = 1.6
+FIT = 0.15            # rigid lip -> wall gap per side; spring tabs take up the remaining play
+LIP_CHAMFER = 0.3     # lead-in on the bottom of the rigid lip
 OUTER_R = 3.0         # vertical corner radius outside
 
 STANDOFF_D = 6.5
-INSERT_HOLE = 4.0     # M3 heat-set insert; use 2.5 for self-tapping into plastic
+INSERT_HOLE = 2.9     # M3 screwed straight into plastic, the board is light; 4.0 for a heat-set insert
 INSERT_DEPTH = 5.0
 
 EAR_W, EAR_L, EAR_T, EAR_HOLE = 14.0, 12.0, 3.0, 4.5   # mounting ears, screw 4 mm
 
 # snap tabs: on the lid, bump outward into recesses in the wall inner face
-TAB_W, TAB_H, TAB_T, BUMP = 10.0, 6.0, 1.2, 0.8
+# bumps are ramped both ways so the lid pulls off, slits free the tab from the lip so it
+# flexes over its whole length instead of cracking at the lip edge
+TAB_W, TAB_H, TAB_T, BUMP = 10.0, 6.0, 1.2, 0.5
+TAB_FIT = 0.25        # independent of FIT; preserves the existing base's snap-pocket heights
+POCKET_EXTRA = 0.20   # existing pocket depth beyond the relaxed ridge tip
+SNAP_PRELOAD = 0.10   # nominal radial overlap at the retaining flank, taken up by tab bending
+SLIT = 1.0
+# Both flanks retain the original ramp angle. Move the lid ridge upward so the
+# upper pocket flank pushes it inward AND downward at the fully seated position.
+# The 1.2 mm tabs are isolated through the full lip height to reduce bending stiffness.
+RAMP_DEG = 25.0
+PRY_W, PRY_D = 12.0, 1.5   # finger notch at the top of each short wall
 
 # ------------------------------------------------------------- derived sizes
 IN_X0 = -LEFT_EXT                    # cavity x range in board coords
@@ -92,55 +105,39 @@ def make_base():
         return (cq.Workplane("XZ", origin=(0, ywall_out + WALL / 2, 0))
                 .center(bx((x0 + x1) / 2), z0 + h / 2).rect(w, h).extrude(WALL + 2, both=True))
 
-    # XT60PW-M: courtyard x 9.1..25.7, plug enters horizontally, body ~8.5 mm tall
-    base = base.cut(bottom_window(8.0, 27.0, Z_BOARD_TOP - 0.6, Z_BOARD_TOP + 10.0))
-    # USB-C: receptacle x 51.6..62.4, 3.3 mm tall; window sized for a plug overmold
-    base = base.cut(bottom_window(51.0, 63.0, Z_BOARD_TOP - 0.8, Z_BOARD_TOP + 6.0))
+    def wall_profile(wp):
+        return wp.extrude(WALL + 2, both=True)
+    wall_wp = cq.Workplane("XZ", origin=(0, ywall_out + WALL / 2, 0))
 
-    # ---- microSD slot in the right wall (board x = 110 side, CAD +X); J5 y 37..53
-    xwall_out = OUT_W / 2
-    sd = (cq.Workplane("YZ", origin=(xwall_out - WALL / 2, 0, 0))
-          .center(by(45.0), Z_BOARD_TOP + 1.9).rect(16.0, 4.6).extrude(WALL + 2, both=True))
-    base = base.cut(sd)
-    # finger recess so the card can be gripped at the board edge
-    finger = (cq.Workplane("YZ", origin=(xwall_out - WALL / 2, 0, 0))
-              .center(by(45.0), Z_BOARD_TOP + 6.0).rect(12.0, 9.0).extrude(WALL + 2, both=True))
-    base = base.cut(finger)
+    # XT60PW-M: courtyard x 9.1..25.7, body 8.2 tall, two top corners bevelled; ~0.5 mm around
+    x0, x1, z0, z1, ch = bx(8.6), bx(26.2), Z_BOARD_TOP - 0.4, Z_BOARD_TOP + 8.7, 3.0
+    xt60 = [(x0, z0), (x1, z0), (x1, z1 - ch), (x1 - ch, z1), (x0 + ch, z1), (x0, z1 - ch)]
+    base = base.cut(wall_profile(wall_wp.polyline(xt60).close()))
+    # USB-C: receptacle x 51.6..62.4, centre 1.6 above the board; the shell alone was too short
+    # to seat through the wall, so the window takes a plug overmold (usually up to ~12 x 6.5)
+    usb = wall_wp.center(bx(57.0), Z_BOARD_TOP + 1.6).slot2D(12.5, 7.0)
+    base = base.cut(wall_profile(usb))
 
-    # ---- vent slots in the right wall next to the BTS7002 (board y 18..34)
-    for i in range(4):
-        y = 20.0 + i * 4.0
-        slot = (cq.Workplane("YZ", origin=(xwall_out - WALL / 2, 0, 0))
-                .center(by(y), Z_BOARD_TOP + 7.0).rect(1.6, 10.0).extrude(WALL + 2, both=True))
-        base = base.cut(slot)
+    # no microSD slot: the card sits 14 mm in from the wall, can't reach it through one anyway
 
     # ---- low intake slots in both long walls (chimney draught with the lid vents)
     for (x0, x1) in ((30.0, 48.0), (64.0, 84.0)):
-        for i in range(int((x1 - x0) / 3.5)):
-            x = x0 + i * 3.5
+        for i in range(int((x1 - x0) / 6.0) + 1):
+            x = x0 + i * 6.0
             for sign in (1, -1):
                 slot = (cq.Workplane("XZ", origin=(0, sign * (OUT_D / 2 - WALL / 2), 0))
-                        .center(bx(x), FLOOR + 2.5).rect(1.6, 4.0).extrude(WALL + 2, both=True))
+                        .center(bx(x), FLOOR + 2.5).rect(2.5, 4.0).extrude(WALL + 2, both=True))
                 base = base.cut(slot)
 
     # ---- snap recesses in the wall inner faces (mate with lid tabs)
     for (cx, cy, along_x, tw) in _tab_positions():
-        depth = BUMP + 0.15
-        if along_x:   # tab on a long wall (Y = +/-), recess cut into the wall inner face
-            sign = 1 if by(cy) > 0 else -1          # board y is flipped in CAD, not just signed
-            rec = (cq.Workplane("XY")
-                   .center(bx(cx), sign * (CAV_D / 2 + depth / 2 - 0.01))
-                   .rect(tw + 0.6, depth)
-                   .extrude(TAB_H * 0.55)
-                   .translate((0, 0, BASE_H - LIP_H - TAB_H)))
-        else:
-            sign = 1 if bx(cx) > 0 else -1
-            rec = (cq.Workplane("XY")
-                   .center(sign * (CAV_W / 2 + depth / 2 - 0.01), by(cy))
-                   .rect(depth, tw + 0.6)
-                   .extrude(TAB_H * 0.55)
-                   .translate((0, 0, BASE_H - LIP_H - TAB_H)))
-        base = base.cut(rec)
+        base = base.cut(_wedge(cx, cy, along_x, tw + 0.6, -0.05, BUMP + POCKET_EXTRA + 0.05, BASE_H + _bump_peak()))
+
+    # ---- pry notches so a screwdriver or nail gets under the lid
+    for sign in (-1, 1):
+        pry = (cq.Workplane("XY").center(sign * (OUT_W / 2 - WALL / 2), by(20.0))
+               .rect(WALL + 2, PRY_W).extrude(PRY_D + 1).translate((0, 0, BASE_H - PRY_D)))
+        base = base.cut(pry)
 
     # ---- mounting ears on the left and right ends
     for sign in (-1, 1):
@@ -152,6 +149,32 @@ def make_base():
                 .circle(EAR_HOLE / 2).extrude(EAR_T + 1))
         base = base.union(ear).cut(hole)
     return base
+
+
+def _wedge(cx, cy, along_x, w, off, h, zm):
+    """Triangular ridge on the cavity wall face at a tab position, pointing out of the
+    cavity: base from off to off + h past the face, peak at zm, flanks at RAMP_DEG."""
+    half = h / math.tan(math.radians(RAMP_DEG))
+    z0, z1 = zm - half, zm + half
+    if along_x:
+        sign = 1 if by(cy) > 0 else -1          # board y is flipped in CAD, not just signed
+        f = sign * (CAV_D / 2)
+        pts = [(f + sign * off, z0), (f + sign * (off + h), zm), (f + sign * off, z1)]
+        return (cq.Workplane("YZ", origin=(bx(cx) - w / 2, 0, 0)).polyline(pts).close().extrude(w))
+    sign = 1 if bx(cx) > 0 else -1
+    f = sign * (CAV_W / 2)
+    pts = [(f + sign * off, z0), (f + sign * (off + h), zm), (f + sign * off, z1)]
+    return (cq.Workplane("XZ", origin=(0, by(cy) + w / 2, 0)).polyline(pts).close().extrude(w))
+
+
+def _bump_peak():
+    """Original pocket centre, in lid-local Z; keep compatible with existing bases."""
+    return -(LIP_H + TAB_H) + 0.3 + (TAB_FIT + BUMP + 0.05) / math.tan(math.radians(RAMP_DEG))
+
+
+def _lid_bump_peak():
+    """Upper-flank contact removes vertical clearance and preloads the spring tab."""
+    return _bump_peak() + (POCKET_EXTRA + SNAP_PRELOAD) / math.tan(math.radians(RAMP_DEG))
 
 
 def _tab_positions():
@@ -184,18 +207,20 @@ def make_lid():
                  .edges("|Z").fillet(1.0))
     lip_inner = (cq.Workplane("XY").rect(CAV_W - 2 * FIT - 2 * LIP_T, CAV_D - 2 * FIT - 2 * LIP_T)
                  .extrude(-LIP_H - 1).edges("|Z").fillet(0.5))
-    lid = lid.union(lip_outer.cut(lip_inner))
+    lip = lip_outer.cut(lip_inner).edges("<Z").chamfer(LIP_CHAMFER)
+    lid = lid.union(lip)
 
-    # ---- wire notches over the six strip connectors (open to the +Y edge)
-    for i in range(1, 7):
-        x = placement._strip_x(i) + 3.96          # connector centre (pins at x, x+3.96, x+7.92)
-        # plugs are top-entry and stick up through the lid: cover the whole VH body (board y 1.7..10.3)
-        notch = (cq.Workplane("XY").center(bx(x), OUT_D / 2 - 7.5)
-                 .rect(16.0, 15.0 + 2).extrude(-LIP_H - 1).translate((0, 0, LID_T + 0.5)))
-        lid = lid.cut(notch)
+    # ---- one wire slot over all six strip connectors (open to the +Y edge); per-plug
+    # notches 16 wide on a 15.3 pitch overlapped anyway and only left slivers
+    # plugs are top-entry and stick up through the lid: cover the whole VH body (board y 1.7..10.3)
+    sx0 = placement._strip_x(1) + 3.96 - 8.0
+    sx1 = placement._strip_x(6) + 3.96 + 8.0
+    notch = (cq.Workplane("XY").center(bx((sx0 + sx1) / 2), OUT_D / 2 - 7.5)
+             .rect(sx1 - sx0, 15.0 + 2).extrude(-(LID_T + LIP_H + 2)).translate((0, 0, LID_T + 0.5)))
+    lid = lid.cut(notch)
     # ---- wire notch over the OBD connector (JST XH, vertical entry) at the -Y edge
     notch = (cq.Workplane("XY").center(bx(92.0 + 3.75), -OUT_D / 2 + 6.5)
-             .rect(15.0, 13.0 + 2).extrude(-LIP_H - 1).translate((0, 0, LID_T + 0.5)))
+             .rect(15.0, 13.0 + 2).extrude(-(LID_T + LIP_H + 2)).translate((0, 0, LID_T + 0.5)))
     lid = lid.cut(notch)
 
     # ---- pin holes for BOOT / EN, light holes for the two LEDs
@@ -204,26 +229,26 @@ def make_lid():
         lid = lid.cut(cq.Workplane("XY").center(bx(x), by(y)).circle(d / 2).extrude(LID_T + 1))
 
     # ---- vent slots over the strip switch (BTS7002 at board 94,26)
-    for i in range(6):
-        x = 86.0 + i * 3.2
-        lid = lid.cut(cq.Workplane("XY").center(bx(x), by(26.0)).rect(1.6, 14.0).extrude(LID_T + 1))
+    for i in range(4):
+        x = 86.0 + i * 5.0
+        lid = lid.cut(cq.Workplane("XY").center(bx(x), by(26.0)).rect(2.4, 14.0).extrude(LID_T + 1))
 
-    # ---- snap tabs hanging from the lip
+    # ---- spring tabs rooted directly in the lid; clear the rigid lip behind each tab
     for (cx, cy, along_x, tw) in _tab_positions():
+        relief = max(LIP_T, TAB_T) + 2 * TAB_FIT + 1.0
         if along_x:
             sign = 1 if by(cy) > 0 else -1          # board y is flipped in CAD, not just signed
-            yc = sign * (CAV_D / 2 - FIT - TAB_T / 2)
+            yc = sign * (CAV_D / 2 - TAB_FIT - TAB_T / 2)
+            lid = lid.cut(cq.Workplane("XY").center(bx(cx), yc)
+                          .rect(tw + 2 * SLIT, relief).extrude(-LIP_H - 1))
             tab = cq.Workplane("XY").center(bx(cx), yc).rect(tw, TAB_T).extrude(-(LIP_H + TAB_H))
-            bump = (cq.Workplane("XY").center(bx(cx), sign * (CAV_D / 2 - FIT + BUMP / 2 - 0.05))
-                    .rect(tw, BUMP + 0.1).extrude(-TAB_H * 0.5)
-                    .translate((0, 0, -(LIP_H + TAB_H * 0.5))))
         else:
             sign = 1 if bx(cx) > 0 else -1
-            xc = sign * (CAV_W / 2 - FIT - TAB_T / 2)
+            xc = sign * (CAV_W / 2 - TAB_FIT - TAB_T / 2)
+            lid = lid.cut(cq.Workplane("XY").center(xc, by(cy))
+                          .rect(relief, tw + 2 * SLIT).extrude(-LIP_H - 1))
             tab = cq.Workplane("XY").center(xc, by(cy)).rect(TAB_T, tw).extrude(-(LIP_H + TAB_H))
-            bump = (cq.Workplane("XY").center(sign * (CAV_W / 2 - FIT + BUMP / 2 - 0.05), by(cy))
-                    .rect(BUMP + 0.1, tw).extrude(-TAB_H * 0.5)
-                    .translate((0, 0, -(LIP_H + TAB_H * 0.5))))
+        bump = _wedge(cx, cy, along_x, tw, -TAB_FIT - 0.05, TAB_FIT + BUMP + 0.05, _lid_bump_peak())
         lid = lid.union(tab).union(bump)
 
     # ---- labels: build each text on a fresh XY workplane at the lid top so the
@@ -241,9 +266,9 @@ def make_lid():
     lid = lid.cut(engrave("USB", bx(57.0), -OUT_D / 2 + 17.0, 3.2))
 
     # ---- more lid venting over the hot zone: buck/LDO (board x 40..80, y 40..62)
-    for i in range(7):
-        x = 44.0 + i * 4.5
-        lid = lid.cut(cq.Workplane("XY").center(bx(x), by(52.0)).rect(1.6, 14.0).extrude(LID_T + 1))
+    for i in range(6):
+        x = 44.0 + i * 5.5
+        lid = lid.cut(cq.Workplane("XY").center(bx(x), by(52.0)).rect(2.4, 14.0).extrude(LID_T + 1))
     return lid
 
 
@@ -252,7 +277,11 @@ def main():
     base = make_base()
     lid = make_lid()
     cq.exporters.export(base, os.path.join(OUT, "base.stl"), tolerance=0.02, angularTolerance=0.1)
-    cq.exporters.export(lid, os.path.join(OUT, "lid.stl"), tolerance=0.02, angularTolerance=0.1)
+    # lid STL in print orientation: flipped, top face on the bed, tabs growing up
+    lid_print = lid.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, LID_T))
+    cq.exporters.export(lid_print, os.path.join(OUT, "lid.stl"), tolerance=0.02, angularTolerance=0.1)
+    cq.exporters.export(base, os.path.join(OUT, "base.step"))
+    cq.exporters.export(lid, os.path.join(OUT, "lid.step"))
 
     # assembly STEP: lid seated on the base
     lid_on = lid.translate((0, 0, BASE_H))
