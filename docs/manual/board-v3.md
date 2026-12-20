@@ -1,7 +1,11 @@
 # ZVER L8, плата v3 — мануал по плате
 
+[Скачать PDF](ZVER-L8-v3.pdf) · [Клиентский мануал](../client/ZVER_L8_v3_client.pdf) · [Все мануалы](README.md) · [К проекту](../../README.md)
+
+![Плата v3, вид сверху](board-v3.jpg)
+
 Для себя: что где на плате, как запускать, шить и проверять. Клиентское описание с корпусом
-и распиновкой — [ZVER_L8_datasheet.pdf](../../PCB/v3/docs/datasheet/ZVER_L8_datasheet.pdf).
+и распиновкой — [ZVER_L8_v3_client.pdf](../client/ZVER_L8_v3_client.pdf).
 Полные источники: [PCB/v3/README.md](../../PCB/v3/README.md), [README прошивки](../../README.md),
 [заказ платы](../../PCB/v3/fab/README-fab.md).
 

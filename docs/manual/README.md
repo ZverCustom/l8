@@ -1,16 +1,16 @@
-# Мануалы ZVER L8
+# ZVER L8 · мануалы по плате
 
-| Ревизия | Клиентский: корпус, распиновка, подключение | Для себя: по плате |
-|---|---|---|
-| v3 — 8 каналов, Superseal 34 | [ZVER_L8_datasheet.pdf](../../PCB/v3/docs/datasheet/ZVER_L8_datasheet.pdf) | [board-v3.md](board-v3.md) |
-| v2 — 6 каналов, XT60 + JST VH | [ZVER_L8_v2_datasheet.pdf](../../PCB/v2/docs/datasheet/ZVER_L8_v2_datasheet.pdf) | [board-v2.md](board-v2.md) |
+Для себя: узлы, разъёмы, перемычки, питание, GPIO, прошивка, проверка первой платы.
 
-Клиентские PDF собираются скриптами рядом с ними, руками не правятся:
+| Плата | PDF | Версия для браузера | Клиентский мануал |
+|---|---|---|---|
+| v3 — 8 каналов, Superseal 34 | [ZVER-L8-v3.pdf](ZVER-L8-v3.pdf) | [board-v3.md](board-v3.md) | [PDF](../client/ZVER_L8_v3_client.pdf) |
+| v2 — 6 каналов, XT60 + JST VH | [ZVER-L8-v2.pdf](ZVER-L8-v2.pdf) | [board-v2.md](board-v2.md) | [PDF](../client/ZVER_L8_v2_client.pdf) |
+
+Источник — Markdown; PDF собирается из него:
 
 ```sh
-enclosure/.venv/bin/python PCB/v3/docs/datasheet/gen_datasheet.py
-enclosure/.venv/bin/python PCB/v2/docs/datasheet/gen_datasheet.py
+python3 scripts/manual.py
 ```
 
-Мануал v2 берёт оформление из генератора v3, контакты — из `PCB/v2/gen/model.py`,
-размеры корпуса — из `enclosure/enclosure.py`.
+[Клиентские мануалы](../client/README.md) · [К проекту](../../README.md)

@@ -1,10 +1,13 @@
 # ZVER L8 — прошивка v3
 
+**[Клиентский мануал v3 · PDF](docs/client/ZVER_L8_v3_client.pdf)** · [клиентский v2 · PDF](docs/client/ZVER_L8_v2_client.pdf) · [Содержание](docs/client/README.md)
+
+[Мануал по плате v3 · PDF](docs/manual/ZVER-L8-v3.pdf) · [по плате v2 · PDF](docs/manual/ZVER-L8-v2.pdf) · [Версии для браузера](docs/manual/README.md) · [Вся документация](docs/README.md)
+
 Восемь адресных 12 В лент, отдельное питание и защита каждого канала, CAN / K-line,
 IMU и три универсальных входа. Ветка `v3`, версия `0.3.4-dev`.
 [Плата v3](PCB/v3/README.md) · [предыдущая прошивка v2](https://github.com/ZverCustom/l8/tree/v2)
-· [архив описания v2](docs/archive/firmware-v2.md)
-· [мануалы: клиентский и по плате, v2 и v3](docs/manual/README.md).
+· [архив описания v2](docs/archive/firmware-v2.md).
 
 ## Конфигуратор
 

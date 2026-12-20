@@ -35,7 +35,7 @@ REV = "rev 0.1"
 DATE = "2026-12-21"
 STATUS = "предварительная · плата v2 · ПО ветки v2"
 HTML = os.path.join(HERE, "datasheet.html")
-PDF = os.path.join(HERE, "ZVER_L8_v2_datasheet.pdf")
+PDF = os.path.join(ROOT, "docs", "client", "ZVER_L8_v2_client.pdf")
 INK, ACC, RED = B.INK, B.ACC, B.RED
 GC, HATCH, chip, fmt = B.GC, B.HATCH, B.chip, B.fmt
 

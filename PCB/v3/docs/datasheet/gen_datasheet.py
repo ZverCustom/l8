@@ -35,7 +35,7 @@ DATE = "2026-11-21"
 STATUS = "предварительная · ПО 0.3.4"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 HTML = os.path.join(HERE, "datasheet.html")
-PDF = os.path.join(HERE, "ZVER_L8_datasheet.pdf")
+PDF = os.path.join(ROOT, "docs", "client", "ZVER_L8_v3_client.pdf")
 
 INK = "#15171A"
 ACC = "#FF5A1F"  # signal orange, used sparingly
