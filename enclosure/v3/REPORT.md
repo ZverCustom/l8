@@ -1,10 +1,35 @@
-# v3 enclosure concept, second pass (2026-10-18)
+# v3 enclosure concept, second pass (updated 2026-10-19)
 
 Generator `enclosure/v3/enclosure_v3.py` (CadQuery), renders `enclosure/v3/render_v3.py` (VTK).
 Run: `enclosure/.venv/bin/python enclosure/v3/enclosure_v3.py` (~20 s; `--no-render` skips PNGs, `--clash` runs the clash check).
 Fitted to the routed board (`PCB/v3/driftanalyser-v3.kicad_pcb`, commit 8f96087, 55 × 112).
 `out/board.step` is a kicad-cli export (`--subst-models`) of a temp copy of that board; U1 and J3 have no 3D model in this KiCad install, so they are drawn as blocks from their F.Fab outlines, like the switches and J1. The da3 REDCUBE footprint has no 3D model, so both blocks are drawn here (13.0 square, 13.5 high).
 Board.step re-exported 2026-10-18 from a temp copy of PCB/v3 (`kicad-cli` is at /Applications/KiCad/KiCad.app/Contents/MacOS/).
+
+## Lid registration in XY (2026-10-19)
+
+The flat seam previously had no geometric registration: without the screws, the lid could
+slide across the base. The M3 screw clearance holes also allowed movement before tightening.
+Two integral collars now locate the lid on the diagonal screw pilasters, outside the gasket:
+
+- Collar centres in board coordinates: (-8.0, 2.0) and (63.0, 110.0).
+- Collars: 6.0 mm diameter, 2.0 mm above the seam, 0.3 mm tip chamfer; M3 tapped bores continue through them.
+- First lid socket: 6.10 mm diameter. Second socket: 6.40 x 6.10 mm slot along the line joining
+  the collars, allowing 0.15 mm extra centre-distance tolerance each way without freeing rotation.
+- Both sockets are 2.20 mm deep, leaving 0.20 mm above the collars and 1.80 mm of lid material
+  under the screw heads. The lid therefore seats on the flat seam, rather than on the collar tips.
+- Nominal radial clearance is 0.05 mm per side (0.10 mm total translational travel with no rotation).
+  Screws provide the final clamp. This is a nominal fit for the milled aluminium concept;
+  actual fit still depends on machining tolerances and surface finish. A printed prototype needs
+  its own clearance calibration; the model does not establish a measured physical fit.
+
+Geometry checks: base and lid are valid single solids; seated position and offsets of +/-0.045 mm
+along either axis have no overlap. Offsets of +/-0.060 mm along either axis and rotations of
++/-0.1 degrees about the first collar are blocked. Vertical withdrawal is clear, and a 2.1 mm
+lift releases the collars. Updated base and lid must be used together.
+The full assembly and mated-board clash checks are clean apart from the documented intentional
+thread and header overlaps. STEP, STL and enclosure renders were regenerated.
+`out/render-lid-inside.png` shows the two locating sockets from below.
 
 ## Size
 | | mm |
@@ -60,3 +85,38 @@ Bare board with all mating parts: `out/render-board-mated-iso-j1.png`, `-iso-stu
 1. J1 panel cutout/thickness from TE drawing ENG_CD_9-1437287-8; how the U-slot is sealed (header seal, U gasket or bolted front plate).
 2. Q1/Q2 pedestal sits under the B.Cu GND pour, not a VBUS patch: heat goes only through the via barrels. Keep it, or add a B.Cu VBUS patch under the drains (PCB change)?
 3. Do both battery cables really come in from the rear? J5's boot sticks out ~10 past the rear wall; a side exit would need other finger positions. Riser (current through the faces) is the chosen stack; confirm thread depth with Wurth.
+
+## Native Fusion model (2026-10-19)
+
+The saved `L8-v3` document now contains separate `Base - native` and `Lid - native`
+components, built from native Fusion sketches, extrusions, fillets, chamfers and
+boolean features. All 85 sketches are fully constrained; 62 user parameters use
+an `l8_` prefix. PCB, connector, terminals and hardware are imported STEP reference
+components under `PCB and hardware - reference`. Their geometry does not follow
+changes to enclosure parameters automatically.
+
+The builder and local MCP client are in `fusion/build_native.py` and
+`fusion/mcp_client.py`. The builder guards the target document's data-file ID and
+refuses to overwrite existing native components. Its stages are `setup`,
+`build_base`, `build_lid`, `import_hardware`, `check_parameter_updates`,
+`finish_view` and `export_model`. Run a stage with
+`python3 enclosure/v3/fusion/mcp_client.py stage STAGE` from the repository root;
+do not rerun construction stages in the completed document.
+
+Editable archive: `fusion/out/L8-v3.f3d`. The same directory contains native
+`base.step`, `lid.step` and `geometry-check.json`. Reference STEP files are in
+`fusion/reference/`. Geometry validation:
+
+- Both native parts are valid single solids; their symmetric difference against
+  the CadQuery reference parts is 0.0 mm³ at the comparison kernel's tolerance.
+- Seated parts have zero interference. X/Y translations of ±0.045 mm remain
+  clear; ±0.060 mm are blocked by the locating geometry.
+- Changing `l8_LOC_FIT` from 0.05 to 0.08 mm changes the socket geometry, then
+  restoring it recovers the original volume.
+- Changing `l8_LID_T` from 4 to 4.5 mm rebuilds the lid; restoring 4 mm recovers
+  the original volume. The final timeline has no warning or error features.
+
+Repeat the independent STEP comparison with
+`enclosure/.venv/bin/python enclosure/v3/fusion/verify_geometry.py`.
+The Fusion transfer preserves the dimensional assumptions and open questions
+listed above; it is not an additional manufacturing or physical-fit validation.

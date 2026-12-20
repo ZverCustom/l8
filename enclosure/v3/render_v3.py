@@ -96,6 +96,9 @@ def render_all(parts, out_dir):
           (270, 200, 190), (35.0, -45.0, 70.0), 1.45)
     _shot(actors(skip=("gasket", "tpads")), os.path.join(out_dir, "render-top-studs.png"),
           (29.0, -95.0, 400.0), (29.0, -95.0, 30.0), 2.4, up=(0, 1, 0))
+    lid_file, lid_col, _ = files["lid"]
+    _shot([_actor(lid_file, lid_col)], os.path.join(out_dir, "render-lid-inside.png"),
+          (160, -230, -140), (27.5, -56.0, 25.0), 1.15)
 
 
 def render_mated(parts, out_dir):

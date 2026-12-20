@@ -1,0 +1,75 @@
+{
+  "base": {
+    "valid": true,
+    "solids": 1,
+    "volume_mm3": 64440.66697492296,
+    "reference_volume_mm3": 64440.6669749253,
+    "symmetric_difference_mm3": 0.0,
+    "bounds_mm": [
+      -16.5,
+      -116.5,
+      0.0,
+      71.5,
+      4.0,
+      23.1
+    ]
+  },
+  "lid": {
+    "valid": true,
+    "solids": 1,
+    "volume_mm3": 44079.84846717135,
+    "reference_volume_mm3": 44079.84846713913,
+    "symmetric_difference_mm3": 0.0,
+    "bounds_mm": [
+      -13.0,
+      -116.5,
+      21.1,
+      68.0,
+      4.0,
+      41.0
+    ]
+  },
+  "seated_intersection_mm3": 0.0,
+  "lateral_fit_checks": [
+    {
+      "axis": "X",
+      "offset_mm": -0.06,
+      "overlap_mm3": 0.040026854039778015
+    },
+    {
+      "axis": "Y",
+      "offset_mm": -0.06,
+      "overlap_mm3": 0.0400180194558335
+    },
+    {
+      "axis": "X",
+      "offset_mm": -0.045,
+      "overlap_mm3": 0.0
+    },
+    {
+      "axis": "Y",
+      "offset_mm": -0.045,
+      "overlap_mm3": 0.0
+    },
+    {
+      "axis": "X",
+      "offset_mm": 0.045,
+      "overlap_mm3": 0.0
+    },
+    {
+      "axis": "Y",
+      "offset_mm": 0.045,
+      "overlap_mm3": 0.0
+    },
+    {
+      "axis": "X",
+      "offset_mm": 0.06,
+      "overlap_mm3": 0.040026863764527576
+    },
+    {
+      "axis": "Y",
+      "offset_mm": 0.06,
+      "overlap_mm3": 0.04001802390614645
+    }
+  ]
+}

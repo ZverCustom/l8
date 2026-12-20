@@ -1,0 +1,47 @@
+{
+  "purpose": "FDM fit-check prototype; not thermally validated",
+  "printer": "Bambu Lab H2S",
+  "material": "ASA",
+  "assumed_nozzle_mm": 0.4,
+  "locator_radial_clearance_mm": 0.2,
+  "locator_axial_clearance_mm": 0.3,
+  "m3_pilot_diameter_mm": 2.7,
+  "usb_opening": true,
+  "usb_opening_mm": [
+    14,
+    8.5
+  ],
+  "thermal_pedestals": false,
+  "seated_intersection_mm3": 0.0,
+  "modelled_usb_plug_intersection_mm3": 0.0,
+  "parts": {
+    "base": {
+      "valid_solid": true,
+      "solids": 1,
+      "open_or_nonmanifold_edges": 0,
+      "triangles": 17932,
+      "dimensions_mm": [
+        88.0,
+        120.5,
+        23.1
+      ],
+      "volume_mm3": 63620.23256187106,
+      "minimum_z_mm": 0.0,
+      "sha256": "3fb5e0bdebd4545e444aa90fdccdc302e3e76d10438048763db8f177d72a15a0"
+    },
+    "lid": {
+      "valid_solid": true,
+      "solids": 1,
+      "open_or_nonmanifold_edges": 0,
+      "triangles": 14012,
+      "dimensions_mm": [
+        80.997,
+        120.5,
+        19.9
+      ],
+      "volume_mm3": 43902.69518498182,
+      "minimum_z_mm": 0.0,
+      "sha256": "5c219efdcad5cd150425d7d553a0ed0e8294bdf2f9a94c55c3a773492ede83f6"
+    }
+  }
+}

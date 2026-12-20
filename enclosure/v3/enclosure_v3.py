@@ -76,6 +76,14 @@ LID_SCREW_Y = (2.0, 63.0, 110.0)   # middle pair clear of the SMA spot face at y
 PIL_D, PIL_OFF = 10.0, 3.5     # pilaster dia, screw axis outside the outer wall face
 TAP_D, CLEAR_D = 2.5, 3.4
 
+# Integral locating collars on two diagonal screw pilasters register the lid in XY.
+# The second socket is relieved along the centre-to-centre line to allow pitch tolerance.
+LOC_D, LOC_H = 6.0, 2.0
+LOC_FIT = 0.05        # radial assembly clearance for the milled concept, per side
+LOC_TOP_GAP = 0.2     # pocket roof clears the collar so the flat seam can fully seat
+LOC_CHAMFER = 0.3     # lead-in on the collar tip
+LOC_RELIEF = 0.3      # extra socket length at the second locator (0.15 each end)
+
 # mounting ears on the base bottom, M5
 EAR_Y = (32.0, 88.0)
 EAR_L, EAR_W, EAR_T, EAR_HOLE = 12.0, 12.0, 6.0, 5.5
@@ -178,6 +186,22 @@ def pilaster_xy():
     return [(x, y) for y in LID_SCREW_Y for x in (X0 - PIL_OFF, X1 + PIL_OFF)]
 
 
+def locator_xy():
+    return [pilaster_xy()[0], pilaster_xy()[-1]]
+
+
+def locator_socket(index):
+    x, y = locator_xy()[index]
+    d = LOC_D + 2 * LOC_FIT
+    z0, z1 = Z_SEAM - 0.1, Z_SEAM + LOC_H + LOC_TOP_GAP
+    if index == 0:
+        return cyl(x, y, z0, z1, d)
+    (xa, ya), (xb, yb) = locator_xy()
+    angle = math.degrees(math.atan2(-(yb - ya), xb - xa))  # CAD Y = -board y
+    return (cq.Workplane("XY").slot2D(d + LOC_RELIEF, d, angle).extrude(z1 - z0)
+            .translate((x, -y, z0)))
+
+
 def pilaster(x, y, z0, z1):
     wall_x = X0 if x < 0 else X1
     bridge = box(min(x, wall_x - math.copysign(1.0, x - wall_x)), max(x, wall_x - math.copysign(1.0, x - wall_x)),
@@ -224,8 +248,11 @@ def make_base():
         base = base.union(rbox(x0, x1, y0, y1, FLOOR - 0.5, Z_PCB_BOT - PAD_T, 1.0))
     base = base.cut(j1_cuts(Z_SEAM + 1, Z_SEAM + 1, 0))
     base = base.cut(gasket_ring(Z_SEAM - GASKET_D, Z_SEAM + 1))
+    for x, y in locator_xy():
+        collar = cyl(x, y, Z_SEAM - 0.5, Z_SEAM + LOC_H, LOC_D).edges(">Z").chamfer(LOC_CHAMFER)
+        base = base.union(collar)
     for x, y in pilaster_xy():
-        base = base.cut(cyl(x, y, Z_SEAM - 12, Z_SEAM + 1, TAP_D))
+        base = base.cut(cyl(x, y, Z_SEAM - 12, Z_SEAM + LOC_H + 1, TAP_D))
     # SMA bulkhead hole + outside spot face
     base = base.cut(cyl_x(BW, X1 + 1, UFL_XY[1], T + SMA_Z, SMA_HOLE))
     base = base.cut(cyl_x(X1 - 0.5, X1 + 1, UFL_XY[1], T + SMA_Z, 12.0))
@@ -254,6 +281,8 @@ def make_lid():
     lid = lid.cut(j1_cuts(T + J1_FL_Z[1] + J1_FIT, T + J1_SH_Z[1] + J1_FIT, Z_SEAM - 1))
     for x, y in pilaster_xy():
         lid = lid.union(pilaster(x, y, Z_SEAM, Z_LID_TOP)).cut(cyl(x, y, Z_SEAM - 1, Z_LID_TOP + 1, CLEAR_D))
+    for index in range(len(locator_xy())):
+        lid = lid.cut(locator_socket(index))
     for sx, sy in STUDS.values():
         lid = lid.union(cyl(sx, sy, Z_LID_TOP - 0.5, Z_LID_TOP + STUD_BOSS_H, STUD_BOSS_D))
         lid = lid.cut(cyl(sx, sy, Z_SEAM - 1, Z_POCKET, POCKET_D)).cut(
